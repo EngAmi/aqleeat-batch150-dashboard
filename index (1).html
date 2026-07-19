@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html dir="rtl" lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>لوحة قيادة الدفعة 150 — مؤسسة التدريبات العقلية</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --navy:#0d4f4f; --navy-dark:#0a4040; --gold:#c9a24a; --gold-light:#fbf4e2;
+  --green:#1e8449; --green-light:#edf7f0; --red:#c0392b; --red-light:#fdf0ef;
+  --blue:#2471a3; --ink:#20303a; --line:#d5e2e2; --alt:#f3f8f8; --page:#eef3f3;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--page);color:var(--ink);min-height:100vh}
+.header{background:linear-gradient(135deg,var(--navy),var(--navy-dark));color:#fff;padding:28px 24px;text-align:center}
+.header .org{color:var(--gold);font-size:14px;letter-spacing:1px;margin-bottom:6px}
+.header h1{font-size:26px;margin-bottom:8px}
+.header .sub{font-size:14px;opacity:.9}
+.banner{background:var(--red-light);color:var(--red);border:1px solid var(--red);padding:10px 16px;text-align:center;font-size:14px;display:none}
+.wrap{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
+.tabs{display:flex;gap:8px;margin:18px 0;flex-wrap:wrap}
+.tab-btn{background:#fff;border:1px solid var(--line);border-radius:8px 8px 0 0;padding:10px 22px;font-size:15px;font-family:inherit;cursor:pointer;color:var(--ink)}
+.tab-btn.active{background:var(--navy);color:#fff;border-color:var(--navy)}
+.tab{display:none}
+.tab.active{display:block}
+.toolbar{display:flex;justify-content:flex-end;margin-bottom:12px}
+.btn{background:var(--navy);color:#fff;border:none;border-radius:6px;padding:9px 20px;font-size:14px;font-family:inherit;cursor:pointer}
+.btn:hover{background:var(--navy-dark)}
+.btn.gold{background:var(--gold)}
+.btn.danger{background:var(--red);padding:4px 10px;font-size:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px;margin-bottom:20px}
+.card{background:#fff;border-top:4px solid var(--navy);border-radius:8px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.card.gold{border-top-color:var(--gold)}
+.card .num{font-size:30px;font-weight:700;color:var(--navy)}
+.card.gold .num{color:var(--gold)}
+.card .lbl{font-size:13px;color:#5a6b74;margin-top:4px}
+.panel{background:#fff;border-radius:8px;padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-bottom:20px}
+.panel h3{color:var(--navy);font-size:17px;margin-bottom:14px;border-bottom:2px solid var(--gold);padding-bottom:8px;display:inline-block}
+.prog-row{margin-bottom:16px}
+.prog-row .prog-lbl{display:flex;justify-content:space-between;font-size:14px;margin-bottom:6px}
+.prog{background:var(--alt);border-radius:20px;height:22px;overflow:hidden;border:1px solid var(--line)}
+.prog-fill{height:100%;border-radius:20px;background:linear-gradient(90deg,var(--navy),var(--gold));transition:width .8s ease;min-width:0;display:flex;align-items:center;justify-content:flex-end;color:#fff;font-size:12px;padding:0 8px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{background:var(--navy);color:#fff;padding:10px 8px;font-weight:600;white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:center}
+tbody tr:nth-child(even){background:var(--alt)}
+.st-good{color:var(--green);background:var(--green-light);border-radius:4px;padding:3px 8px;font-size:13px;white-space:nowrap}
+.st-bad{color:var(--red);background:var(--red-light);border-radius:4px;padding:3px 8px;font-size:13px;white-space:nowrap}
+.st-wait{color:#7a8a92;background:var(--alt);border-radius:4px;padding:3px 8px;font-size:13px;white-space:nowrap}
+.st-warn{color:#9a7b1f;background:var(--gold-light);border-radius:4px;padding:3px 8px;font-size:13px;white-space:nowrap}
+.note{background:var(--gold-light);border-right:4px solid var(--gold);border-radius:6px;padding:16px;font-size:14.5px;line-height:1.9}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+.form-grid label{display:block;font-size:13px;margin-bottom:4px;color:#4a5b64}
+input[type=number],input[type=date]{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;background:#fff9e6;font-family:inherit;font-size:14px}
+td input[type=number]{max-width:95px;padding:5px;text-align:center}
+.chart-box{position:relative;height:320px}
+.tbl-scroll{overflow-x:auto}
+.cat-tag{font-size:12px;color:#5a6b74}
+@media(max-width:600px){.header h1{font-size:20px}.card .num{font-size:24px}}
+#gate{position:fixed;inset:0;z-index:1000;background:linear-gradient(135deg,var(--navy),var(--navy-dark));display:flex;align-items:center;justify-content:center;padding:20px}
+#gate .box{background:#fff;border-radius:12px;padding:36px 32px;max-width:380px;width:100%;text-align:center;border-top:4px solid var(--gold)}
+#gate .org{color:var(--gold);font-size:13px;letter-spacing:1px;margin-bottom:6px}
+#gate h2{color:var(--navy);font-size:19px;margin-bottom:18px}
+#gate input{width:100%;padding:11px;border:1px solid var(--line);border-radius:6px;font-family:inherit;font-size:15px;text-align:center;margin-bottom:12px;background:#fff9e6}
+#gate .err{color:var(--red);font-size:13px;margin-top:10px;display:none}
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="box">
+    <div class="org">مؤسسة التدريبات العقلية</div>
+    <h2>لوحة قيادة الدفعة 150</h2>
+    <input type="password" id="gatePass" placeholder="كلمة المرور" autocomplete="off">
+    <button class="btn" style="width:100%" onclick="tryUnlock()">دخول</button>
+    <div class="err" id="gateErr">✖ كلمة المرور غير صحيحة</div>
+  </div>
+</div>
+
+<div class="header">
+  <div class="org">مؤسسة التدريبات العقلية</div>
+  <h1>لوحة قيادة الدفعة 150 — دورة إنعاش العقل</h1>
+  <div class="sub">19 يوليو – 29 سبتمبر 2026 (73 يومًا) · الهدف الأدنى: 5,000 متدرب · الهدف النهائي: 8,000 متدرب · العملة: USD</div>
+</div>
+
+<div class="banner" id="cfgBanner">⚠ لم يتم ضبط مفاتيح Supabase بعد — افتح الملف وضع SUPABASE_URL و SUPABASE_KEY في أعلى الكود ثم أعد الرفع.</div>
+
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="overview">نظرة عامة</button>
+    <button class="tab-btn" data-tab="daily">الإدخال اليومي</button>
+    <button class="tab-btn" data-tab="markets">الأسواق</button>
+    <button class="tab-btn" data-tab="weekly">المسار الأسبوعي</button>
+    <button class="btn gold" style="margin-inline-start:auto" onclick="loadAll()">⟳ تحديث</button>
+  </div>
+
+  <!-- ======== نظرة عامة ======== -->
+  <div class="tab active" id="tab-overview">
+    <div class="cards">
+      <div class="card gold"><div class="num" id="cTotalRegs">0</div><div class="lbl">إجمالي التسجيلات</div></div>
+      <div class="card"><div class="num" id="cTotalSpend">$0</div><div class="lbl">إجمالي الصرف</div></div>
+      <div class="card"><div class="num" id="cTotalConv">0</div><div class="lbl">إجمالي المحادثات</div></div>
+      <div class="card gold"><div class="num" id="cCPA">—</div><div class="lbl">تكلفة المتدرب (CPA)</div></div>
+    </div>
+
+    <div class="panel">
+      <h3>التقدّم نحو الأهداف</h3>
+      <div class="prog-row">
+        <div class="prog-lbl"><span>هدف 5,000 متدرب</span><span id="p5lbl">0%</span></div>
+        <div class="prog"><div class="prog-fill" id="p5" style="width:0%"></div></div>
+      </div>
+      <div class="prog-row">
+        <div class="prog-lbl"><span>هدف 8,000 متدرب</span><span id="p8lbl">0%</span></div>
+        <div class="prog"><div class="prog-fill" id="p8" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div class="panel">
+      <h3>مؤشرات الصحة</h3>
+      <div class="tbl-scroll"><table>
+        <thead><tr><th>المؤشر</th><th>الفعلي</th><th>المستهدف</th><th>الحالة</th></tr></thead>
+        <tbody id="healthBody"></tbody>
+      </table></div>
+    </div>
+
+    <div class="panel">
+      <h3>التسجيلات مقابل خط سير الهدفين</h3>
+      <div class="chart-box"><canvas id="chartWeekly"></canvas></div>
+    </div>
+
+    <div class="panel">
+      <h3>الاتجاه اليومي — المحادثات والتسجيلات</h3>
+      <div class="chart-box"><canvas id="chartDaily"></canvas></div>
+    </div>
+
+    <div class="note">
+      <strong>بوابة القرار (8 أغسطس / نهاية الأسبوع 3):</strong>
+      إذا كانت تكلفة المتدرب ≤ 20$ والتسجيلات ≥ 750 → توسّع نحو 8,000.
+      إذا تجاوزت 24$ → ثبّت هدف 5,000 وركّز على رفع معدل الإغلاق قبل ضخ أي ميزانية إضافية.
+    </div>
+  </div>
+
+  <!-- ======== الإدخال اليومي ======== -->
+  <div class="tab" id="tab-daily">
+    <div class="panel">
+      <h3>إضافة / تحديث يوم</h3>
+      <div class="form-grid">
+        <div><label>التاريخ</label><input type="date" id="fDate" min="2026-07-19" max="2026-09-29"></div>
+        <div><label>الصرف ($)</label><input type="number" id="fSpend" min="0" step="0.01" placeholder="0"></div>
+        <div><label>الظهور</label><input type="number" id="fImpr" min="0" placeholder="0"></div>
+        <div><label>النقرات</label><input type="number" id="fClicks" min="0" placeholder="0"></div>
+        <div><label>المحادثات</label><input type="number" id="fConv" min="0" placeholder="0"></div>
+        <div><label>التكرار</label><input type="number" id="fFreq" min="0" step="0.01" placeholder="0"></div>
+        <div><label>Leads</label><input type="number" id="fLeads" min="0" placeholder="0"></div>
+        <div><label>تسجيلات اليوم</label><input type="number" id="fRegs" min="0" placeholder="0"></div>
+      </div>
+      <button class="btn" onclick="submitDay()">إضافة / تحديث اليوم</button>
+    </div>
+
+    <div class="panel">
+      <h3>السجل اليومي</h3>
+      <div class="tbl-scroll"><table>
+        <thead><tr>
+          <th>التاريخ</th><th>الصرف</th><th>المحادثات</th><th>تكلفة المحادثة</th><th>CTR</th><th>CPM</th>
+          <th>Leads</th><th>تسجيلات</th><th>معدل الإغلاق</th><th>تراكمي التسجيلات</th><th></th>
+        </tr></thead>
+        <tbody id="dailyBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+
+  <!-- ======== الأسواق ======== -->
+  <div class="tab" id="tab-markets">
+    <div class="panel">
+      <h3>أداء الأسواق</h3>
+      <div style="font-size:13px;color:#5a6b74;margin-bottom:10px">عدّل الصرف/المحادثات/التسجيلات ثم انتقل خارج الحقل — يُحفظ تلقائيًا. توزيع الميزانية المستهدف: الفئة أ 55% · الفئة ب 30% · الفئة ج 10% · اختبارات 5%.</div>
+      <div class="tbl-scroll"><table>
+        <thead><tr>
+          <th>الدولة</th><th>الفئة</th><th>الصرف ($)</th><th>المحادثات</th><th>تكلفة المحادثة</th><th>المستهدف</th><th>الحالة</th><th>تسجيلات</th>
+        </tr></thead>
+        <tbody id="marketsBody"></tbody>
+      </table></div>
+    </div>
+    <div class="panel">
+      <h3>توزيع الصرف حسب الفئة</h3>
+      <div class="chart-box"><canvas id="chartCat"></canvas></div>
+    </div>
+  </div>
+
+  <!-- ======== المسار الأسبوعي ======== -->
+  <div class="tab" id="tab-weekly">
+    <div class="panel">
+      <h3>المسار الأسبوعي</h3>
+      <div class="tbl-scroll"><table>
+        <thead><tr>
+          <th>الأسبوع</th><th>نهاية الأسبوع</th><th>هدف 5,000 (تراكمي)</th><th>هدف 8,000 (تراكمي)</th><th>الفعلي</th><th>الحالة</th>
+        </tr></thead>
+        <tbody id="weeklyBody"></tbody>
+      </table></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================== إعدادات Supabase — ضع مفاتيحك هنا ================== */
+const SUPABASE_URL = 'https://vrrpkgcghtcfyfilwwzs.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_R_Eeql_At_TFGhJ_DchDHA_Dc3SrPdw';
+/* ---------------- كلمة مرور اللوحة — غيّرها هنا ---------------- */
+const DASH_PASSWORD = '1236547890';
+/* ======================================================================= */
+
+const CONFIGURED = SUPABASE_URL.startsWith('https://');
+const sb = CONFIGURED ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+if (!CONFIGURED) document.getElementById('cfgBanner').style.display = 'block';
+
+/* ---------- ثوابت الحملة ---------- */
+const WEEKS = [
+  {name:'الأسبوع 1', end:'2026-07-25', g5:250,  g8:400},
+  {name:'الأسبوع 2', end:'2026-08-01', g5:500,  g8:800},
+  {name:'الأسبوع 3', end:'2026-08-08', g5:750,  g8:1200},
+  {name:'الأسبوع 4', end:'2026-08-15', g5:1230, g8:1970},
+  {name:'الأسبوع 5', end:'2026-08-22', g5:1700, g8:2720},
+  {name:'الأسبوع 6', end:'2026-08-29', g5:2150, g8:3450},
+  {name:'الأسبوع 7', end:'2026-09-05', g5:2760, g8:4420},
+  {name:'الأسبوع 8', end:'2026-09-12', g5:3350, g8:5360},
+  {name:'الأسبوع 9', end:'2026-09-19', g5:4100, g8:6560},
+  {name:'الأسبوع 10',end:'2026-09-26', g5:4750, g8:7600},
+  {name:'الإغلاق',   end:'2026-09-29', g5:5000, g8:8000},
+];
+const MARKETS = [
+  {c:'مصر',t:0.30,cat:'أ'},{c:'اليمن',t:0.30,cat:'أ'},{c:'المغرب',t:0.40,cat:'أ'},
+  {c:'ليبيا',t:0.50,cat:'أ'},{c:'العراق',t:0.50,cat:'أ'},{c:'تونس',t:0.70,cat:'أ'},
+  {c:'سوريا',t:0.40,cat:'أ'},{c:'موريتانيا',t:0.50,cat:'أ'},{c:'الجزائر',t:0.50,cat:'أ'},
+  {c:'السعودية',t:1.00,cat:'ب'},{c:'الأردن',t:1.50,cat:'ب'},{c:'فلسطين',t:1.50,cat:'ب'},
+  {c:'عُمان',t:1.30,cat:'ب'},{c:'الكويت',t:1.30,cat:'ب'},{c:'قطر',t:1.30,cat:'ب'},
+  {c:'الإمارات',t:1.30,cat:'ب'},{c:'تركيا',t:1.00,cat:'ب'},
+  {c:'ألمانيا',t:2.50,cat:'ج'},{c:'فرنسا',t:2.50,cat:'ج'},{c:'أمريكا',t:2.50,cat:'ج'},
+  {c:'كندا',t:2.50,cat:'ج'},{c:'بريطانيا',t:2.50,cat:'ج'},
+];
+const HEALTH = [
+  {lbl:'تكلفة المحادثة المُرجّحة', target:0.50, better:'low',  fmt:v=>'$'+v.toFixed(2), calc:t=>ratio(t.spend,t.conv)},
+  {lbl:'معدل الإغلاق (محادثة→تسجيل)', target:0.033, better:'high', fmt:v=>(v*100).toFixed(1)+'%', calc:t=>ratio(t.regs,t.conv)},
+  {lbl:'تكلفة المتدرب (CPA)', target:20, better:'low', fmt:v=>'$'+v.toFixed(1), calc:t=>ratio(t.spend,t.regs)},
+  {lbl:'تكلفة العميل المحتمل (Lead)', target:0.68, better:'low', fmt:v=>'$'+v.toFixed(2), calc:t=>ratio(t.spend,t.leads)},
+];
+
+/* ---------- الحالة ---------- */
+let daily = [];      // [{date,spend,impr,clicks,conv,freq,leads,regs}]
+let markets = {};    // {country:{spend,conv,regs}}
+let charts = {};
+
+/* ---------- أدوات ---------- */
+const ratio = (a,b) => (b && b>0) ? a/b : null;
+const money = v => '$' + (v||0).toLocaleString('en-US',{maximumFractionDigits:0});
+const num = v => (v||0).toLocaleString('en-US');
+const dash = v => v==null ? '—' : v;
+const N = id => parseFloat(document.getElementById(id).value) || 0;
+
+/* ---------- قراءة/كتابة Supabase ---------- */
+async function loadAll(){
+  if (CONFIGURED){
+    const [d,m] = await Promise.all([
+      sb.from('daily').select('*').order('date'),
+      sb.from('markets').select('*'),
+    ]);
+    daily = d.data || [];
+    markets = {};
+    (m.data||[]).forEach(r => markets[r.country] = r);
+    if (d.error || m.error) alert('خطأ في القراءة من Supabase: ' + (d.error?.message || m.error?.message));
+  }
+  renderAll();
+}
+async function submitDay(){
+  const date = document.getElementById('fDate').value;
+  if (!date){ alert('اختر التاريخ أولاً'); return; }
+  const row = {date, spend:N('fSpend'), impr:N('fImpr'), clicks:N('fClicks'),
+               conv:N('fConv'), freq:N('fFreq'), leads:N('fLeads'), regs:N('fRegs')};
+  if (CONFIGURED){
+    const {error} = await sb.from('daily').upsert(row);
+    if (error){ alert('فشل الحفظ: '+error.message); return; }
+  } else {
+    const i = daily.findIndex(r=>r.date===date);
+    i>=0 ? daily[i]=row : daily.push(row);
+  }
+  await loadAll();
+}
+async function delDay(date){
+  if (!confirm('حذف يوم '+date+'؟')) return;
+  if (CONFIGURED){
+    const {error} = await sb.from('daily').delete().eq('date', date);
+    if (error){ alert('فشل الحذف: '+error.message); return; }
+  } else daily = daily.filter(r=>r.date!==date);
+  await loadAll();
+}
+async function saveMarket(country){
+  const g = f => parseFloat(document.getElementById('m-'+f+'-'+country).value) || 0;
+  const row = {country, spend:g('spend'), conv:g('conv'), regs:g('regs')};
+  markets[country] = row;
+  if (CONFIGURED){
+    const {error} = await sb.from('markets').upsert(row);
+    if (error){ alert('فشل الحفظ: '+error.message); return; }
+  }
+  renderMarkets(); renderOverview();
+}
+
+/* ---------- العرض ---------- */
+function totals(){
+  const t = {spend:0,conv:0,regs:0,leads:0,impr:0,clicks:0};
+  daily.forEach(r=>{ t.spend+=+r.spend||0; t.conv+=+r.conv||0; t.regs+=+r.regs||0; t.leads+=+r.leads||0; t.impr+=+r.impr||0; t.clicks+=+r.clicks||0; });
+  return t;
+}
+function renderAll(){ renderOverview(); renderDaily(); renderMarkets(); renderWeekly(); }
+
+function renderOverview(){
+  const t = totals();
+  document.getElementById('cTotalRegs').textContent  = num(t.regs);
+  document.getElementById('cTotalSpend').textContent = money(t.spend);
+  document.getElementById('cTotalConv').textContent  = num(t.conv);
+  const cpa = ratio(t.spend, t.regs);
+  document.getElementById('cCPA').textContent = cpa==null ? '—' : '$'+cpa.toFixed(1);
+
+  const p5 = Math.min(100, t.regs/5000*100), p8 = Math.min(100, t.regs/8000*100);
+  document.getElementById('p5').style.width = p5+'%';
+  document.getElementById('p8').style.width = p8+'%';
+  document.getElementById('p5lbl').textContent = num(t.regs)+' / 5,000 ('+p5.toFixed(1)+'%)';
+  document.getElementById('p8lbl').textContent = num(t.regs)+' / 8,000 ('+p8.toFixed(1)+'%)';
+
+  document.getElementById('healthBody').innerHTML = HEALTH.map(h=>{
+    const v = h.calc(t);
+    let st = '<span class="st-wait">— بانتظار البيانات</span>', val='—';
+    if (v!=null){
+      val = h.fmt(v);
+      const ok = h.better==='low' ? v<=h.target : v>=h.target;
+      st = ok ? '<span class="st-good">✔ ضمن المستهدف</span>' : '<span class="st-bad">✖ يحتاج إجراء</span>';
+    }
+    return `<tr><td style="text-align:right">${h.lbl}</td><td>${val}</td><td>${h.fmt(h.target)}</td><td>${st}</td></tr>`;
+  }).join('');
+
+  drawWeeklyChart(); drawDailyChart();
+}
+
+function renderDaily(){
+  const sorted = [...daily].sort((a,b)=>a.date<b.date?-1:1);
+  let cum = 0;
+  document.getElementById('dailyBody').innerHTML = sorted.map(r=>{
+    cum += +r.regs||0;
+    const cpc = ratio(+r.spend,+r.conv), ctr = ratio(+r.clicks,+r.impr),
+          cpm = ratio(+r.spend,+r.impr), cls = ratio(+r.regs,+r.conv);
+    return `<tr>
+      <td>${r.date}</td><td>${money(+r.spend)}</td><td>${num(+r.conv)}</td>
+      <td>${cpc==null?'—':'$'+cpc.toFixed(2)}</td>
+      <td>${ctr==null?'—':(ctr*100).toFixed(2)+'%'}</td>
+      <td>${cpm==null?'—':'$'+(cpm*1000).toFixed(2)}</td>
+      <td>${num(+r.leads)}</td><td>${num(+r.regs)}</td>
+      <td>${cls==null?'—':(cls*100).toFixed(1)+'%'}</td>
+      <td><strong>${num(cum)}</strong></td>
+      <td><button class="btn danger" onclick="delDay('${r.date}')">حذف</button></td>
+    </tr>`;
+  }).join('') || '<tr><td colspan="11" style="color:#7a8a92">لا توجد بيانات بعد — أضف أول يوم من الفورم أعلاه.</td></tr>';
+}
+
+function renderMarkets(){
+  document.getElementById('marketsBody').innerHTML = MARKETS.map(m=>{
+    const d = markets[m.c] || {spend:0,conv:0,regs:0};
+    const cpc = ratio(+d.spend,+d.conv);
+    let st = '<span class="st-wait">— بانتظار</span>';
+    if (cpc!=null) st = cpc<=m.t ? '<span class="st-good">✔ جيد</span>' : '<span class="st-bad">✖ مرتفع</span>';
+    const inp = (f,v,step)=>`<input type="number" min="0" step="${step}" id="m-${f}-${m.c}" value="${v||''}" onchange="saveMarket('${m.c}')">`;
+    return `<tr>
+      <td style="text-align:right">${m.c}</td><td class="cat-tag">${m.cat}</td>
+      <td>${inp('spend', d.spend, '0.01')}</td>
+      <td>${inp('conv', d.conv, '1')}</td>
+      <td>${cpc==null?'—':'$'+cpc.toFixed(2)}</td>
+      <td>$${m.t.toFixed(2)}</td><td>${st}</td>
+      <td>${inp('regs', d.regs, '1')}</td>
+    </tr>`;
+  }).join('');
+  drawCatChart();
+}
+
+function renderWeekly(){
+  document.getElementById('weeklyBody').innerHTML = WEEKS.map(w=>{
+    const actual = daily.filter(r=>r.date<=w.end).reduce((s,r)=>s+(+r.regs||0),0);
+    const today = new Date().toISOString().slice(0,10);
+    let st;
+    if (daily.length===0) st = '<span class="st-wait">— بانتظار البيانات</span>';
+    else if (actual >= w.g5) st = '<span class="st-good">✔ على المسار</span>';
+    else if (actual >= w.g5*0.85) st = '<span class="st-warn">⚠ قريب</span>';
+    else st = '<span class="st-bad">✖ متأخر</span>';
+    return `<tr><td>${w.name}</td><td>${w.end}</td><td>${num(w.g5)}</td><td>${num(w.g8)}</td><td><strong>${num(actual)}</strong></td><td>${st}</td></tr>`;
+  }).join('');
+}
+
+/* ---------- الرسوم ---------- */
+const CHART_FONT = {family:'"Segoe UI", Tahoma, Arial, sans-serif'};
+function mkChart(id, cfg){
+  if (charts[id]) charts[id].destroy();
+  charts[id] = new Chart(document.getElementById(id), cfg);
+}
+function drawWeeklyChart(){
+  const labels = WEEKS.map(w=>w.name);
+  const actual = WEEKS.map(w=>{
+    const v = daily.filter(r=>r.date<=w.end).reduce((s,r)=>s+(+r.regs||0),0);
+    return (new Date(w.end) <= new Date() || v>0) ? v : null;
+  });
+  mkChart('chartWeekly',{type:'line',data:{labels,datasets:[
+    {label:'الفعلي', data:actual, borderColor:'#c9a24a', backgroundColor:'#c9a24a', borderWidth:3, tension:.3, spanGaps:true},
+    {label:'هدف 5,000', data:WEEKS.map(w=>w.g5), borderColor:'#1e8449', borderDash:[6,4], pointRadius:0, borderWidth:2},
+    {label:'هدف 8,000', data:WEEKS.map(w=>w.g8), borderColor:'#2471a3', borderDash:[6,4], pointRadius:0, borderWidth:2},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{font:CHART_FONT}},tooltip:{rtl:true}},
+    scales:{x:{ticks:{font:CHART_FONT}},y:{beginAtZero:true,ticks:{font:CHART_FONT}}}}});
+}
+function drawDailyChart(){
+  const sorted = [...daily].sort((a,b)=>a.date<b.date?-1:1);
+  mkChart('chartDaily',{type:'line',data:{labels:sorted.map(r=>r.date),datasets:[
+    {label:'المحادثات', data:sorted.map(r=>+r.conv||0), borderColor:'#0d4f4f', backgroundColor:'#0d4f4f', yAxisID:'y', tension:.3},
+    {label:'التسجيلات', data:sorted.map(r=>+r.regs||0), borderColor:'#c9a24a', backgroundColor:'#c9a24a', yAxisID:'y1', tension:.3},
+  ]},options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{labels:{font:CHART_FONT}},tooltip:{rtl:true}},
+    scales:{x:{ticks:{font:CHART_FONT}},
+      y:{position:'right',beginAtZero:true,title:{display:true,text:'المحادثات',font:CHART_FONT}},
+      y1:{position:'left',beginAtZero:true,grid:{drawOnChartArea:false},title:{display:true,text:'التسجيلات',font:CHART_FONT}}}}});
+}
+function drawCatChart(){
+  const sums = {'أ':0,'ب':0,'ج':0};
+  MARKETS.forEach(m=>{ sums[m.cat] += +(markets[m.c]?.spend)||0; });
+  mkChart('chartCat',{type:'doughnut',data:{
+    labels:['الفئة أ (الحجم الذهبي)','الفئة ب (القيمة الأعلى)','الفئة ج (المهجر)'],
+    datasets:[{data:[sums['أ'],sums['ب'],sums['ج']],backgroundColor:['#0d4f4f','#c9a24a','#2471a3']}]
+  },options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{position:'bottom',labels:{font:CHART_FONT}},tooltip:{rtl:true}}}});
+}
+
+/* ---------- تبويبات ---------- */
+document.querySelectorAll('.tab-btn').forEach(b=>b.addEventListener('click',()=>{
+  document.querySelectorAll('.tab-btn').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active');
+  document.getElementById('tab-'+b.dataset.tab).classList.add('active');
+  renderAll(); // إعادة رسم الرسوم داخل التبويب الظاهر
+}));
+
+/* ---------- بوابة الدخول ---------- */
+function tryUnlock(){
+  if (document.getElementById('gatePass').value === DASH_PASSWORD){
+    document.getElementById('gate').remove();
+    loadAll();
+  } else {
+    document.getElementById('gateErr').style.display = 'block';
+    document.getElementById('gatePass').value = '';
+    document.getElementById('gatePass').focus();
+  }
+}
+document.getElementById('gatePass').addEventListener('keydown', e=>{ if (e.key==='Enter') tryUnlock(); });
+document.getElementById('gatePass').focus();
+
+document.getElementById('fDate').value = new Date().toISOString().slice(0,10);
+</script>
+</body>
+</html>
