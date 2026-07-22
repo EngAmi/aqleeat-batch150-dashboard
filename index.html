@@ -57,6 +57,9 @@ input[type=number],input[type=date]{width:100%;padding:8px;border:1px solid var(
 td input[type=number]{max-width:95px;padding:5px;text-align:center}
 .chart-box{position:relative;height:320px}
 .tbl-scroll{overflow-x:auto}
+th.sortable{cursor:pointer;user-select:none}
+th.sortable:hover{background:var(--navy-dark)}
+.sort-ind{font-size:11px;opacity:.7;margin-inline-start:3px}
 .cat-tag{font-size:12px;color:#5a6b74}
 @media(max-width:600px){.header h1{font-size:20px}.card .num{font-size:24px}}
 #gate{position:fixed;inset:0;z-index:1000;background:linear-gradient(135deg,var(--navy),var(--navy-dark));display:flex;align-items:center;justify-content:center;padding:20px}
@@ -177,8 +180,15 @@ td input[type=number]{max-width:95px;padding:5px;text-align:center}
       <h3>أداء الأسواق</h3>
       <div style="font-size:13px;color:#5a6b74;margin-bottom:10px">عدّل الصرف/المحادثات/التسجيلات ثم انتقل خارج الحقل — يُحفظ تلقائيًا. توزيع الميزانية المستهدف: الفئة أ 55% · الفئة ب 30% · الفئة ج 10% · اختبارات 5%.</div>
       <div class="tbl-scroll"><table>
-        <thead><tr>
-          <th>الدولة</th><th>الفئة</th><th>الصرف ($)</th><th>المحادثات</th><th>تكلفة المحادثة</th><th>المستهدف</th><th>الحالة</th><th>تسجيلات</th>
+        <thead><tr id="marketsHead">
+          <th class="sortable" data-key="c"     onclick="sortMarkets(this.dataset.key)">الدولة<span class="sort-ind"></span></th>
+          <th class="sortable" data-key="cat"   onclick="sortMarkets(this.dataset.key)">الفئة<span class="sort-ind"></span></th>
+          <th class="sortable" data-key="spend" onclick="sortMarkets(this.dataset.key)">الصرف ($)<span class="sort-ind"></span></th>
+          <th class="sortable" data-key="conv"  onclick="sortMarkets(this.dataset.key)">المحادثات<span class="sort-ind"></span></th>
+          <th class="sortable" data-key="cpc"   onclick="sortMarkets(this.dataset.key)">تكلفة المحادثة<span class="sort-ind"></span></th>
+          <th class="sortable" data-key="t"     onclick="sortMarkets(this.dataset.key)">المستهدف<span class="sort-ind"></span></th>
+          <th>الحالة</th>
+          <th class="sortable" data-key="regs"  onclick="sortMarkets(this.dataset.key)">تسجيلات<span class="sort-ind"></span></th>
         </tr></thead>
         <tbody id="marketsBody"></tbody>
       </table></div>
@@ -250,6 +260,7 @@ const HEALTH = [
 let daily = [];      // [{date,spend,impr,clicks,conv,freq,leads,regs}]
 let markets = {};    // {country:{spend,conv,regs}}
 let charts = {};
+let marketSort = {key:null, dir:1};   // ترتيب جدول الأسواق: null = الترتيب الافتراضي
 
 /* ---------- أدوات ---------- */
 const ratio = (a,b) => (b && b>0) ? a/b : null;
@@ -361,22 +372,47 @@ function renderDaily(){
   }).join('') || '<tr><td colspan="11" style="color:#7a8a92">لا توجد بيانات بعد — أضف أول يوم من الفورم أعلاه.</td></tr>';
 }
 
+function sortMarkets(key){
+  if (marketSort.key === key) marketSort.dir *= -1;   // نفس العمود => اقلب الاتجاه
+  else { marketSort.key = key; marketSort.dir = 1; }  // عمود جديد => تصاعدي
+  renderMarkets();
+}
+function updateSortIndicators(){
+  document.querySelectorAll('#marketsHead th.sortable').forEach(th=>{
+    const ind = th.querySelector('.sort-ind'); if (!ind) return;
+    ind.textContent = (marketSort.key===th.dataset.key) ? (marketSort.dir===1?'▲':'▼') : '⇅';
+  });
+}
 function renderMarkets(){
-  document.getElementById('marketsBody').innerHTML = MARKETS.map(m=>{
+  let rows = MARKETS.map(m=>{
     const d = markets[m.c] || {spend:0,conv:0,regs:0};
-    const cpc = ratio(+d.spend,+d.conv);
+    const spend = +d.spend||0, conv = +d.conv||0, regs = +d.regs||0;
+    return {c:m.c, cat:m.cat, t:m.t, spend, conv, regs, cpc:ratio(spend,conv)};
+  });
+  if (marketSort.key){
+    const k = marketSort.key, dir = marketSort.dir;
+    rows.sort((a,b)=>{
+      let va=a[k], vb=b[k];
+      if (k==='c' || k==='cat') return dir * String(va).localeCompare(String(vb),'ar');
+      const na=(va==null||isNaN(va)), nb=(vb==null||isNaN(vb));
+      if (na&&nb) return 0; if (na) return 1; if (nb) return -1;   // الفارغ دائمًا بالأسفل
+      return dir * (va - vb);
+    });
+  }
+  const inp = (f,v,step,c)=>`<input type="number" min="0" step="${step}" id="m-${f}-${c}" value="${v||''}" onchange="saveMarket('${c}')">`;
+  document.getElementById('marketsBody').innerHTML = rows.map(r=>{
     let st = '<span class="st-wait">— بانتظار</span>';
-    if (cpc!=null) st = cpc<=m.t ? '<span class="st-good">✔ جيد</span>' : '<span class="st-bad">✖ مرتفع</span>';
-    const inp = (f,v,step)=>`<input type="number" min="0" step="${step}" id="m-${f}-${m.c}" value="${v||''}" onchange="saveMarket('${m.c}')">`;
+    if (r.cpc!=null) st = r.cpc<=r.t ? '<span class="st-good">✔ جيد</span>' : '<span class="st-bad">✖ مرتفع</span>';
     return `<tr>
-      <td style="text-align:right">${m.c}</td><td class="cat-tag">${m.cat}</td>
-      <td>${inp('spend', d.spend, '0.01')}</td>
-      <td>${inp('conv', d.conv, '1')}</td>
-      <td>${cpc==null?'—':'$'+cpc.toFixed(2)}</td>
-      <td>$${m.t.toFixed(2)}</td><td>${st}</td>
-      <td>${inp('regs', d.regs, '1')}</td>
+      <td style="text-align:right">${r.c}</td><td class="cat-tag">${r.cat}</td>
+      <td>${inp('spend', r.spend, '0.01', r.c)}</td>
+      <td>${inp('conv', r.conv, '1', r.c)}</td>
+      <td>${r.cpc==null?'—':'$'+r.cpc.toFixed(2)}</td>
+      <td>$${r.t.toFixed(2)}</td><td>${st}</td>
+      <td>${inp('regs', r.regs, '1', r.c)}</td>
     </tr>`;
   }).join('');
+  updateSortIndicators();
   drawCatChart();
 }
 
