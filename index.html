@@ -248,6 +248,8 @@ const MARKETS = [
   {c:'الإمارات',t:1.30,cat:'ب'},{c:'تركيا',t:1.00,cat:'ب'},
   {c:'ألمانيا',t:2.50,cat:'ج'},{c:'فرنسا',t:2.50,cat:'ج'},{c:'أمريكا',t:2.50,cat:'ج'},
   {c:'كندا',t:2.50,cat:'ج'},{c:'بريطانيا',t:2.50,cat:'ج'},
+  {c:'بوابة دفع - فلسطين',t:0,cat:'بوابة'},{c:'بوابة دفع - السعودية',t:0,cat:'بوابة'},
+  {c:'بوابة دفع - الكويت',t:0,cat:'بوابة'},{c:'بوابة دفع - الأردن',t:0,cat:'بوابة'},
 ];
 const HEALTH = [
   {lbl:'تكلفة المحادثة المُرجّحة', target:0.50, better:'low',  fmt:v=>'$'+v.toFixed(2), calc:t=>ratio(t.spend,t.conv)},
@@ -461,7 +463,7 @@ function drawDailyChart(){
       y1:{position:'left',beginAtZero:true,grid:{drawOnChartArea:false},title:{display:true,text:'التسجيلات',font:CHART_FONT}}}}});
 }
 function drawCatChart(){
-  const sums = {'أ':0,'ب':0,'ج':0};
+  const sums = {'أ':0,'ب':0,'ج':0,'بوابة':0};
   MARKETS.forEach(m=>{ sums[m.cat] += +(markets[m.c]?.spend)||0; });
   mkChart('chartCat',{type:'doughnut',data:{
     labels:['الفئة أ (الحجم الذهبي)','الفئة ب (القيمة الأعلى)','الفئة ج (المهجر)'],
